@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 - 2026-12-24
+
+- Added support for Zotero 11.0 and updated automatic update compatibility.
+- Kept manual scan progress, duplicate confirmations, and results in the window that started the scan.
+
 ## 1.2.1 - 2026-11-01
 
 - Added Zotero 10.0.x compatibility, including Zotero 10.0.7, while retaining Zotero 9.x support.

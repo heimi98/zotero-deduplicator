@@ -3,13 +3,13 @@
     "zotero-pdf-deduplicator@xuan.dev": {
       "updates": [
         {
-          "version": "1.2.1",
-          "update_link": "https://github.com/heimi98/zotero-deduplicator/releases/download/v1.2.1/zotero-pdf-deduplicator.xpi",
-          "update_hash": "sha256:146f63dde8e43a93180aa5ba989b2e159d1ffbc130b248ea7099a6937711659f",
+          "version": "1.2.2",
+          "update_link": "https://github.com/heimi98/zotero-deduplicator/releases/download/v1.2.2/zotero-pdf-deduplicator.xpi",
+          "update_hash": "sha256:31c4405719f5d988f8b5aac01954c72be8374d1361140587db9cb9f732e60a48",
           "applications": {
             "zotero": {
               "strict_min_version": "9.0",
-              "strict_max_version": "10.0.*"
+              "strict_max_version": "11.*"
             }
           }
         }

@@ -107,10 +107,10 @@ function installMainWindowUI(win) {
   menuItem.id = TOOLS_MENU_ITEM_ID;
   menuItem.setAttribute("label", "Scan Existing PDFs...");
   menuItem.addEventListener("command", () => {
-    void deduplicator?.scanExistingPDFs().catch((error) => {
+    void deduplicator?.scanExistingPDFs(win).catch((error) => {
       deduplicator?.reportError(error, "Failed to scan existing PDFs");
       Services.prompt.alert(
-        win,
+        scanWindow(win),
         "PDF Scan Failed",
         "The scan failed. Details were written to the Zotero error report.",
       );
@@ -191,10 +191,10 @@ class PDFDeduplicator {
     }
   }
 
-  async scanExistingPDFs() {
+  async scanExistingPDFs(win) {
     if (this.scanInProgress) {
       Services.prompt.alert(
-        Zotero.getMainWindow(),
+        win,
         "PDF Scan in Progress",
         "Wait for the current scan to finish before starting another one.",
       );
@@ -209,7 +209,7 @@ class PDFDeduplicator {
       if (this.stopped) {
         return { completed: false };
       }
-      return this.performExistingPDFScan();
+      return this.performExistingPDFScan(win);
     })();
 
     try {
@@ -221,7 +221,7 @@ class PDFDeduplicator {
     }
   }
 
-  async performExistingPDFScan() {
+  async performExistingPDFScan(win) {
     // Avoid loading every Zotero.Item and calling getFilePathAsync() here.
     // That API also updates attachment and parent-item state, which turns a
     // read-only scan into thousands of main-thread object/UI updates.
@@ -246,7 +246,7 @@ class PDFDeduplicator {
     let availableCount = 0;
     let unavailableCount = 0;
     let errorCount = 0;
-    const progress = createScanProgress(attachmentRows.length);
+    const progress = createScanProgress(attachmentRows.length, win);
 
     try {
       for (
@@ -428,12 +428,13 @@ class PDFDeduplicator {
           duplicateAttachment,
           existingAttachment,
           duplicate.fingerprint,
-          { historical: true },
+          { historical: true, win },
         );
         if (decision.confirmed) {
           const deleted = await this.moveDuplicateToTrash(
             duplicateAttachment,
             decision.deleteScope,
+            win,
           );
           if (deleted) {
             deletedCount++;
@@ -450,7 +451,7 @@ class PDFDeduplicator {
         deletedCount,
         errorCount,
       };
-      showScanSummary(result);
+      showScanSummary(result, win);
       Zotero.debug(
         `${LOG_PREFIX} Existing PDF scan completed: ${JSON.stringify(result)}`,
       );
@@ -692,9 +693,9 @@ class PDFDeduplicator {
     newAttachment,
     existingAttachment,
     fingerprint,
-    { historical = false } = {},
+    { historical = false, win } = {},
   ) {
-    const parentWindow = Zotero.getMainWindow();
+    const parentWindow = scanWindow(win);
     const newParent = newAttachment.parentItem || null;
     const existingParent = existingAttachment.parentItem || null;
     const model = {
@@ -753,7 +754,7 @@ class PDFDeduplicator {
     return model.result;
   }
 
-  async moveDuplicateToTrash(attachment, deleteScope) {
+  async moveDuplicateToTrash(attachment, deleteScope, win) {
     let target = attachment;
     if (deleteScope === "parent" && attachment.parentItem) {
       target = attachment.parentItem;
@@ -761,7 +762,7 @@ class PDFDeduplicator {
 
     if (!target.isEditable()) {
       Services.prompt.alert(
-        Zotero.getMainWindow(),
+        scanWindow(win),
         "Unable to Remove Duplicate",
         "The library or item is not editable, so nothing was removed.",
       );
@@ -784,8 +785,15 @@ class PDFDeduplicator {
   }
 }
 
-function createScanProgress(totalCount) {
-  const progressWindow = new Zotero.ProgressWindow({ closeOnClick: false });
+function scanWindow(win) {
+  return win && !win.closed ? win : Zotero.getMainWindow();
+}
+
+function createScanProgress(totalCount, win) {
+  const progressWindow = new Zotero.ProgressWindow({
+    window: scanWindow(win),
+    closeOnClick: false,
+  });
   progressWindow.show();
   progressWindow.changeHeadline("PDF Deduplicator");
   const line = new progressWindow.ItemProgress(
@@ -813,8 +821,8 @@ function createScanProgress(totalCount) {
   };
 }
 
-function showScanSummary(result) {
-  const progressWindow = new Zotero.ProgressWindow();
+function showScanSummary(result, win) {
+  const progressWindow = new Zotero.ProgressWindow({ window: scanWindow(win) });
   progressWindow.show();
   progressWindow.changeHeadline("PDF Scan Complete");
   let summary = `Scanned ${result.totalCount} PDFs`;
